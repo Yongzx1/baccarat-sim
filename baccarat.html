@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Baccarat Royal</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Cormorant+Garamond:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --gold: #c9a84c;
+    --gold-light: #e8c96b;
+    --gold-dark: #8a6f2e;
+    --ivory: #f5f0e8;
+    --ivory-dark: #e8dfc8;
+    --crimson-light: #c0392b;
+    --card-w: 68px;
+    --card-h: 98px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    font-family: 'Cormorant Garamond', serif;
+    background: #060f0a;
+    color: var(--ivory);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse 120% 80% at 50% 30%, #0d3b22 0%, #060f0a 70%);
+    pointer-events: none; z-index: 0;
+  }
+  .container {
+    position: relative; z-index: 1;
+    max-width: 1100px; margin: 0 auto;
+    padding: 14px 12px 60px;
+  }
+
+  /* HEADER */
+  .header { text-align: center; padding: 16px 0 12px; border-bottom: 1px solid var(--gold-dark); margin-bottom: 14px; }
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.6rem, 6vw, 3.2rem); font-weight: 900;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    background: linear-gradient(135deg, var(--gold-dark) 0%, var(--gold-light) 50%, var(--gold-dark) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .header-sub { font-size: clamp(0.6rem, 2vw, 0.8rem); letter-spacing: 0.35em; color: var(--gold-dark); text-transform: uppercase; margin-top: 3px; }
+
+  /* STATS */
+  .stats-bar { display: grid; grid-template-columns: repeat(4,1fr); gap: 7px; margin-bottom: 12px; }
+  .stat-card {
+    background: linear-gradient(145deg,#0e3520,#091e10);
+    border: 1px solid var(--gold-dark); border-radius: 8px;
+    padding: 9px 6px; text-align: center; position: relative; overflow: hidden;
+  }
+  .stat-card::after { content:''; position:absolute; top:0;left:0;right:0; height:1px; background:linear-gradient(90deg,transparent,var(--gold),transparent); }
+  .stat-label { font-size: clamp(0.52rem,1.4vw,0.65rem); letter-spacing:0.2em; text-transform:uppercase; color:var(--gold-dark); display:block; margin-bottom:3px; }
+  .stat-value { font-family:'Playfair Display',serif; font-size:clamp(0.9rem,2.5vw,1.45rem); font-weight:700; color:var(--ivory); }
+  .stat-value.positive { color:#4caf82; }
+  .stat-value.negative { color:#e05555; }
+
+  /* RESULT BANNER */
+  .result-banner {
+    text-align:center; padding:7px 10px; margin-bottom:12px; min-height:36px;
+    font-family:'Playfair Display',serif; font-size:clamp(0.78rem,2.5vw,1.1rem);
+    letter-spacing:0.06em; color:var(--gold-light);
+    background:linear-gradient(90deg,transparent,rgba(201,168,76,0.08),transparent);
+    border-radius:4px; line-height:1.4;
+  }
+
+  /* TABLE */
+  .table-felt {
+    background: radial-gradient(ellipse 110% 90% at 50% 50%, #0f4028 0%, #072014 100%);
+    border: 2px solid var(--gold-dark); border-radius: 14px;
+    padding: 18px 14px 14px; margin-bottom: 12px;
+    box-shadow: 0 0 50px rgba(0,0,0,0.7), inset 0 0 30px rgba(0,0,0,0.3);
+    position: relative;
+  }
+  .table-felt::before { content:''; position:absolute; inset:4px; border:1px solid rgba(201,168,76,0.16); border-radius:11px; pointer-events:none; }
+
+  .hands-row { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:start; }
+  .hand-area { text-align:center; }
+  .hand-label {
+    font-family:'Playfair Display',serif; font-size:clamp(0.82rem,2.5vw,1.15rem);
+    letter-spacing:0.16em; text-transform:uppercase; color:var(--gold);
+    margin-bottom:10px; display:flex; align-items:center; justify-content:center; gap:5px;
+  }
+  .cards-container { display:flex; justify-content:center; gap:5px; min-height:calc(var(--card-h) + 4px); flex-wrap:wrap; }
+
+  /* CARD */
+  .card { width:var(--card-w); height:var(--card-h); perspective:600px; flex-shrink:0; }
+  .card-inner { width:100%; height:100%; position:relative; transform-style:preserve-3d; transition:transform 0.52s cubic-bezier(0.4,0,0.2,1); }
+  .card.flipped .card-inner { transform:rotateY(180deg); }
+  .card-face, .card-back { position:absolute; inset:0; border-radius:6px; backface-visibility:hidden; -webkit-backface-visibility:hidden; display:flex; align-items:center; justify-content:center; }
+  .card-back { background:linear-gradient(145deg,#1a0a0a,#2d1010); border:1.5px solid var(--gold-dark); overflow:hidden; }
+  .card-back::after { content:''; position:absolute; inset:4px; border:1px solid rgba(201,168,76,0.3); border-radius:3px; background:repeating-linear-gradient(45deg,transparent,transparent 4px,rgba(201,168,76,0.05) 4px,rgba(201,168,76,0.05) 5px); }
+  .card-back-logo { font-size:1.4rem; z-index:1; filter:drop-shadow(0 0 4px rgba(201,168,76,0.5)); }
+  .card-face { background:var(--ivory); border:1.5px solid #ccc; transform:rotateY(180deg); flex-direction:column; font-family:'Playfair Display',serif; font-weight:700; position:relative; overflow:hidden; box-shadow:2px 2px 5px rgba(0,0,0,0.4); }
+  .card-face.red { color:var(--crimson-light); }
+  .card-face.black { color:#1a1a1a; }
+  .card-rank-tl { position:absolute; top:3px; left:5px; font-size:clamp(0.65rem,1.5vw,0.85rem); line-height:1; display:flex; flex-direction:column; align-items:center; }
+  .card-rank-br { position:absolute; bottom:3px; right:5px; font-size:clamp(0.65rem,1.5vw,0.85rem); line-height:1; display:flex; flex-direction:column; align-items:center; transform:rotate(180deg); }
+  .card-suit-center { font-size:clamp(1.1rem,2.8vw,1.6rem); line-height:1; }
+  .card-suit-small { font-size:0.6rem; line-height:1; }
+
+  .hand-score { margin-top:8px; font-family:'Playfair Display',serif; font-size:clamp(1.1rem,3vw,1.5rem); font-weight:700; color:var(--gold); min-height:1.7rem; }
+  .hand-score.natural { color:var(--gold-light); text-shadow:0 0 16px rgba(232,201,107,0.6); }
+  .natural-label { font-size:0.58rem; letter-spacing:0.18em; text-transform:uppercase; color:var(--gold); display:block; margin-top:2px; }
+
+  .vs-divider { display:flex; flex-direction:column; align-items:center; justify-content:center; padding-top:32px; gap:7px; }
+  .vs-line { width:1px; height:40px; background:var(--gold-dark); opacity:0.4; }
+  .vs-text { font-family:'Playfair Display',serif; font-size:0.85rem; font-weight:700; color:var(--gold); }
+
+  /* SIDE BETS */
+  .side-bets-row { display:flex; gap:7px; margin-top:12px; padding-top:12px; border-top:1px solid rgba(201,168,76,0.14); flex-wrap:wrap; justify-content:center; }
+  .side-bet-box {
+    flex:1; min-width:100px; max-width:180px;
+    background:rgba(0,0,0,0.28); border:1px solid rgba(201,168,76,0.18); border-radius:8px;
+    padding:9px 8px 7px; text-align:center; cursor:pointer; transition:all 0.2s;
+  }
+  .side-bet-box:hover { border-color:var(--gold-dark); background:rgba(201,168,76,0.07); }
+  .side-bet-box.selected { border-color:var(--gold); background:rgba(201,168,76,0.12); }
+  .side-bet-name { font-family:'Playfair Display',serif; font-size:clamp(0.72rem,2vw,0.88rem); color:var(--gold); letter-spacing:0.08em; display:block; margin-bottom:2px; }
+  .side-bet-payout { font-size:clamp(0.58rem,1.4vw,0.7rem); color:var(--gold-dark); letter-spacing:0.08em; }
+  .side-bet-wager { font-family:'Playfair Display',serif; font-size:clamp(0.72rem,2vw,0.82rem); color:var(--ivory); margin-top:3px; min-height:1rem; }
+
+  /* BETTING PANEL */
+  .betting-panel { background:linear-gradient(145deg,#0e3520,#091e10); border:1px solid var(--gold-dark); border-radius:12px; padding:16px 14px; margin-bottom:12px; }
+  .betting-panel h3 { font-family:'Playfair Display',serif; font-size:clamp(0.65rem,1.8vw,0.85rem); letter-spacing:0.3em; text-transform:uppercase; color:var(--gold-dark); text-align:center; margin-bottom:12px; }
+
+  .wager-display { text-align:center; font-family:'Playfair Display',serif; font-size:clamp(0.85rem,2.5vw,1rem); color:var(--gold); margin-bottom:9px; min-height:1.3rem; letter-spacing:0.04em; }
+  .wager-display span { color:var(--gold-light); font-weight:700; }
+
+  .bet-controls { display:flex; gap:9px; align-items:center; flex-wrap:wrap; justify-content:center; margin-bottom:10px; }
+  .bet-input-wrap { position:relative; display:flex; align-items:center; }
+  .bet-input-wrap .dollar { position:absolute; left:11px; color:var(--gold); font-family:'Playfair Display',serif; font-size:0.95rem; pointer-events:none; }
+  #betAmount { background:rgba(0,0,0,0.4); border:1px solid var(--gold-dark); border-radius:6px; color:var(--ivory); font-family:'Playfair Display',serif; font-size:0.95rem; padding:8px 10px 8px 26px; width:115px; outline:none; transition:border-color 0.2s; }
+  #betAmount:focus { border-color:var(--gold); }
+
+  .chip-buttons { display:flex; gap:5px; flex-wrap:wrap; justify-content:center; }
+  .chip-btn { width:40px; height:40px; border-radius:50%; border:2px solid; cursor:pointer; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:0.65rem; transition:transform 0.13s,box-shadow 0.13s; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .chip-btn:hover  { transform:scale(1.1); }
+  .chip-btn:active { transform:scale(0.93); }
+  .chip-5   { background:#b71c1c; border-color:#ef9a9a; color:#fff; }
+  .chip-10  { background:#1565c0; border-color:#90caf9; color:#fff; }
+  .chip-25  { background:#2e7d32; border-color:#a5d6a7; color:#fff; }
+  .chip-50  { background:#6a1b9a; border-color:#ce93d8; color:#fff; }
+  .chip-100 { background:var(--gold-dark); border-color:var(--gold-light); color:#fff; }
+  .chip-max { background:#333; border-color:var(--gold); color:var(--gold); font-size:0.58rem; }
+  .chip-clear { background:#1a1a1a; border-color:rgba(255,255,255,0.22); color:#e05555; font-size:0.95rem; font-weight:700; }
+  .chip-clear:hover { background:rgba(224,85,85,0.15); border-color:#e05555; }
+
+  .bet-selection { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:10px; }
+  .bet-choice-btn { padding:11px 8px; border-radius:8px; border:2px solid transparent; cursor:pointer; font-family:'Playfair Display',serif; font-size:clamp(0.82rem,2.5vw,0.98rem); letter-spacing:0.07em; text-transform:uppercase; transition:all 0.2s; line-height:1.3; }
+  .bet-choice-btn.player-btn { background:rgba(255,255,255,0.05); border-color:rgba(255,255,255,0.18); color:var(--ivory); }
+  .bet-choice-btn.banker-btn { background:rgba(139,26,26,0.14); border-color:rgba(192,57,43,0.28); color:#e88080; }
+  .bet-choice-btn:hover { transform:translateY(-2px); box-shadow:0 5px 14px rgba(0,0,0,0.4); }
+  .bet-choice-btn.selected.player-btn { background:rgba(255,255,255,0.11); border-color:var(--ivory); color:var(--ivory); box-shadow:0 0 14px rgba(255,255,255,0.1); }
+  .bet-choice-btn.selected.banker-btn { background:rgba(139,26,26,0.34); border-color:#c0392b; color:#ff8080; box-shadow:0 0 14px rgba(192,57,43,0.24); }
+  .bet-choice-btn .payout-note { display:block; font-family:'Cormorant Garamond',serif; font-size:clamp(0.58rem,1.4vw,0.68rem); letter-spacing:0.1em; opacity:0.62; margin-top:2px; }
+
+  .mode-toggle { display:flex; gap:0; border:1px solid var(--gold-dark); border-radius:8px; overflow:hidden; margin-bottom:10px; width:fit-content; margin-left:auto; margin-right:auto; }
+  .mode-btn { padding:8px 18px; background:transparent; border:none; color:var(--gold-dark); font-family:'Cormorant Garamond',serif; font-size:clamp(0.75rem,2vw,0.88rem); letter-spacing:0.1em; cursor:pointer; transition:all 0.2s; }
+  .mode-btn.active { background:var(--gold-dark); color:var(--ivory); }
+  .mode-btn:hover:not(.active) { background:rgba(201,168,76,0.1); color:var(--gold); }
+
+  .action-buttons { display:flex; gap:7px; justify-content:center; flex-wrap:wrap; }
+  .btn { padding:10px 20px; border-radius:6px; border:none; cursor:pointer; font-family:'Playfair Display',serif; font-size:clamp(0.75rem,2vw,0.9rem); letter-spacing:0.05em; transition:all 0.2s; white-space:nowrap; }
+  .btn:disabled { opacity:0.36; cursor:not-allowed; transform:none !important; }
+  .btn-deal { background:linear-gradient(135deg,var(--gold-dark),var(--gold),var(--gold-dark)); color:#1a0e00; font-weight:700; min-width:105px; box-shadow:0 4px 16px rgba(201,168,76,0.32); }
+  .btn-deal:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 8px 22px rgba(201,168,76,0.5); }
+  .btn-deal.round-mode { background:linear-gradient(135deg,#1a5c34,#2d9e5a,#1a5c34); box-shadow:0 4px 16px rgba(45,158,90,0.32); }
+  .btn-deal.round-mode:hover:not(:disabled) { box-shadow:0 8px 22px rgba(45,158,90,0.5); }
+  .btn-secondary { background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.13); color:var(--ivory-dark); font-size:clamp(0.68rem,1.8vw,0.82rem); }
+  .btn-secondary:hover:not(:disabled) { background:rgba(255,255,255,0.1); }
+  .btn-danger { background:rgba(139,26,26,0.18); border:1px solid rgba(192,57,43,0.38); color:#e08080; font-size:clamp(0.68rem,1.8vw,0.82rem); }
+  .btn-danger:hover:not(:disabled) { background:rgba(139,26,26,0.34); }
+
+  /* AUTO PLAY */
+  .autoplay-panel { background:rgba(0,0,0,0.28); border:1px solid rgba(201,168,76,0.18); border-radius:10px; padding:14px; margin-bottom:12px; }
+  .autoplay-panel h3 { font-family:'Playfair Display',serif; font-size:clamp(0.65rem,1.8vw,0.82rem); letter-spacing:0.3em; text-transform:uppercase; color:var(--gold-dark); margin-bottom:10px; text-align:center; }
+  .autoplay-controls { display:flex; gap:7px; align-items:center; flex-wrap:wrap; justify-content:center; }
+  .autoplay-controls select, .autoplay-controls input[type="number"] { background:rgba(0,0,0,0.4); border:1px solid var(--gold-dark); border-radius:5px; color:var(--ivory); font-family:'Cormorant Garamond',serif; font-size:clamp(0.78rem,2vw,0.92rem); padding:6px 9px; outline:none; }
+  .autoplay-controls select option { background:#0a2e1a; }
+  .progress-bar-wrap { margin-top:9px; background:rgba(0,0,0,0.4); border-radius:4px; height:5px; overflow:hidden; display:none; }
+  .progress-bar-fill { height:100%; background:linear-gradient(90deg,var(--gold-dark),var(--gold-light)); width:0%; transition:width 0.1s; border-radius:4px; }
+
+  /* BOTTOM */
+  .bottom-grid { display:grid; grid-template-columns:1fr 1fr; gap:11px; margin-bottom:18px; }
+  .history-panel, .chart-panel { background:linear-gradient(145deg,#0a2218,#060f0a); border:1px solid var(--gold-dark); border-radius:10px; padding:13px; }
+  .panel-title { font-family:'Playfair Display',serif; font-size:clamp(0.65rem,1.8vw,0.82rem); letter-spacing:0.28em; text-transform:uppercase; color:var(--gold-dark); margin-bottom:9px; }
+  .history-list { list-style:none; max-height:170px; overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--gold-dark) transparent; display:flex; flex-direction:column; gap:3px; }
+  .history-item { display:flex; justify-content:space-between; font-size:clamp(0.64rem,1.5vw,0.78rem); padding:4px 7px; border-radius:4px; background:rgba(0,0,0,0.2); animation:fadeIn 0.28s ease; }
+  .history-item.win  { border-left:3px solid #4caf82; }
+  .history-item.loss { border-left:3px solid #e05555; }
+  .history-item.tie  { border-left:3px solid var(--gold-dark); }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(-5px)} to{opacity:1;transform:translateY(0)} }
+
+  .chart-panel { grid-column:1/-1; }
+  .chart-panel canvas { max-height:190px; }
+
+  /* WINNER OVERLAY */
+  .winner-overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:100; pointer-events:none; opacity:0; transition:opacity 0.3s; }
+  .winner-overlay.show { opacity:1; }
+  .winner-badge { font-family:'Playfair Display',serif; font-size:clamp(1.7rem,7vw,3.6rem); font-weight:900; text-align:center; padding:22px 36px; border-radius:14px; backdrop-filter:blur(10px); animation:badgePop 0.4s cubic-bezier(0.34,1.56,0.64,1); line-height:1.2; }
+  @keyframes badgePop { from{transform:scale(0.5);opacity:0} to{transform:scale(1);opacity:1} }
+  .winner-badge.win-badge  { background:rgba(10,46,26,0.95); border:2px solid var(--gold); color:var(--gold-light); box-shadow:0 0 50px rgba(201,168,76,0.4); }
+  .winner-badge.lose-badge { background:rgba(46,10,10,0.95); border:2px solid #c0392b; color:#ff8080; box-shadow:0 0 50px rgba(192,57,43,0.4); }
+  .winner-badge.tie-badge  { background:rgba(20,20,20,0.95); border:2px solid var(--gold-dark); color:var(--gold); box-shadow:0 0 35px rgba(201,168,76,0.2); }
+
+  /* RESPONSIVE */
+  @media (max-width:600px) {
+    :root { --card-w:50px; --card-h:72px; }
+    .stats-bar { grid-template-columns:repeat(2,1fr); gap:6px; }
+    .hands-row { grid-template-columns:1fr; gap:0; }
+    .vs-divider { flex-direction:row; padding:6px 0; gap:9px; }
+    .vs-line { width:32px; height:1px; }
+    .bottom-grid { grid-template-columns:1fr; }
+    .chart-panel { grid-column:1; }
+    .bet-controls { flex-direction:column; gap:7px; }
+    #betAmount { width:100%; max-width:200px; }
+    .chip-buttons { gap:4px; }
+    .chip-btn { width:37px; height:37px; font-size:0.6rem; }
+    .action-buttons { gap:5px; }
+    .btn { padding:9px 12px; font-size:0.74rem; }
+    .side-bets-row { gap:5px; }
+    .side-bet-box { min-width:80px; padding:7px 5px; }
+    .autoplay-controls { gap:6px; }
+  }
+  @media (max-width:370px) {
+    :root { --card-w:43px; --card-h:62px; }
+    .bet-selection { grid-template-columns:1fr; }
+    .chip-btn { width:33px; height:33px; }
+    .btn { padding:8px 10px; }
+  }
+
+  ::-webkit-scrollbar { width:3px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--gold-dark); border-radius:2px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="header">
+    <h1>Baccarat Royal</h1>
+    <p class="header-sub">Private Table · 8-Deck Shoe</p>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat-card"><span class="stat-label">Balance</span><span class="stat-value" id="statBalance">$1,000</span></div>
+    <div class="stat-card"><span class="stat-label">P / L</span><span class="stat-value" id="statPL">$0</span></div>
+    <div class="stat-card"><span class="stat-label">W / L</span><span class="stat-value" id="statWL">0 / 0</span></div>
+    <div class="stat-card"><span class="stat-label">Rounds</span><span class="stat-value" id="statRounds">0</span></div>
+  </div>
+
+  <div class="result-banner" id="resultBanner">Place your wager and deal the cards.</div>
+
+  <div class="table-felt">
+    <div class="hands-row">
+      <div class="hand-area">
+        <div class="hand-label">♙ Player</div>
+        <div class="cards-container" id="playerCards"></div>
+        <div class="hand-score" id="playerScore"></div>
+      </div>
+      <div class="vs-divider">
+        <div class="vs-line"></div>
+        <div class="vs-text">VS</div>
+        <div class="vs-line"></div>
+      </div>
+      <div class="hand-area">
+        <div class="hand-label">♚ Banker</div>
+        <div class="cards-container" id="bankerCards"></div>
+        <div class="hand-score" id="bankerScore"></div>
+      </div>
+    </div>
+
+    <div class="side-bets-row">
+      <div class="side-bet-box" id="sbTie"        onclick="toggleSideBet('tie')">
+        <span class="side-bet-name">Tie</span>
+        <span class="side-bet-payout">Pays 9:1</span>
+        <div class="side-bet-wager" id="sbTieWager">—</div>
+      </div>
+      <div class="side-bet-box" id="sbPlayerPair" onclick="toggleSideBet('playerPair')">
+        <span class="side-bet-name">Player Pair</span>
+        <span class="side-bet-payout">Pays 12:1</span>
+        <div class="side-bet-wager" id="sbPlayerPairWager">—</div>
+      </div>
+      <div class="side-bet-box" id="sbBankerPair" onclick="toggleSideBet('bankerPair')">
+        <span class="side-bet-name">Banker Pair</span>
+        <span class="side-bet-payout">Pays 12:1</span>
+        <div class="side-bet-wager" id="sbBankerPairWager">—</div>
+      </div>
+      <div class="side-bet-box" id="sbLucky6"     onclick="toggleSideBet('lucky6')">
+        <span class="side-bet-name">Lucky 6</span>
+        <span class="side-bet-payout">13:1 / 21:1</span>
+        <div class="side-bet-wager" id="sbLucky6Wager">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="betting-panel">
+    <h3>Place Your Wager</h3>
+    <div class="wager-display" id="wagerDisplay"></div>
+
+    <div class="bet-controls">
+      <div class="bet-input-wrap">
+        <span class="dollar">$</span>
+        <input type="number" id="betAmount" value="0" min="0" max="100000" placeholder="0">
+      </div>
+      <div class="chip-buttons">
+        <button class="chip-btn chip-5"   onclick="addChip(5)">$5</button>
+        <button class="chip-btn chip-10"  onclick="addChip(10)">$10</button>
+        <button class="chip-btn chip-25"  onclick="addChip(25)">$25</button>
+        <button class="chip-btn chip-50"  onclick="addChip(50)">$50</button>
+        <button class="chip-btn chip-100" onclick="addChip(100)">$100</button>
+        <button class="chip-btn chip-max" onclick="setBetMax()">MAX</button>
+        <button class="chip-btn chip-clear" onclick="clearWager()" title="Clear wager">✕</button>
+      </div>
+    </div>
+
+    <div class="bet-selection">
+      <button class="bet-choice-btn player-btn" id="btnPlayer" onclick="selectBet('player')">
+        Player<span class="payout-note">Pays 1:1</span>
+      </button>
+      <button class="bet-choice-btn banker-btn" id="btnBanker" onclick="selectBet('banker')">
+        Banker<span class="payout-note">Pays 0.95:1</span>
+      </button>
+    </div>
+
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="modeBtnRound" onclick="setMode('round')">🃏 Play Round</button>
+      <button class="mode-btn"        id="modeBtnSim"   onclick="setMode('sim')">⚡ Simulation</button>
+    </div>
+
+    <div class="action-buttons">
+      <button class="btn btn-deal round-mode" id="btnDeal" onclick="deal()">Deal Round</button>
+      <button class="btn btn-secondary" onclick="doubleBet()">Double</button>
+      <button class="btn btn-secondary" onclick="halfBet()">Half</button>
+      <button class="btn btn-secondary" onclick="clearCards()">Clear Table</button>
+      <button class="btn btn-danger"    onclick="resetBalance()">Reset ($1000)</button>
+    </div>
+  </div>
+
+  <div class="autoplay-panel" id="autoplayPanel" style="display:none">
+    <h3>⚙ Auto-Simulation</h3>
+    <div class="autoplay-controls">
+      <select id="strategySelect"><option value="flat">Flat Bet</option><option value="martingale">Martingale</option></select>
+      <select id="autoSideSelect"><option value="player">Player</option><option value="banker">Banker</option></select>
+      <input type="number" id="autoRounds" value="100" min="10" max="1000" style="width:75px">
+      <label style="font-size:0.78rem;color:var(--gold-dark)">rounds</label>
+      <button class="btn btn-secondary" id="btnAutoPlay"  onclick="startAutoPlay()">▶ Run</button>
+      <button class="btn btn-danger"    id="btnStopAuto"  onclick="stopAutoPlay()" disabled>■ Stop</button>
+    </div>
+    <div class="progress-bar-wrap" id="progressWrap"><div class="progress-bar-fill" id="progressFill"></div></div>
+  </div>
+
+  <div class="bottom-grid">
+    <div class="history-panel">
+      <div class="panel-title">📜 History</div>
+      <ul class="history-list" id="historyList"></ul>
+    </div>
+    <div class="chart-panel">
+      <div class="panel-title">📈 Bankroll</div>
+      <canvas id="bankrollChart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<div class="winner-overlay" id="winnerOverlay">
+  <div class="winner-badge" id="winnerBadge"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+const STARTING_BALANCE = 1000;
+let state = {
+  balance: STARTING_BALANCE,
+  bet: 0, side: null,
+  sideBets: {},
+  wins: 0, losses: 0, ties: 0,
+  rounds: 0, profitLoss: 0,
+  bankrollHistory: [STARTING_BALANCE],
+  gameHistory: [],
+  isDealing: false,
+  autoRunning: false, autoTimer: null,
+};
+let gameMode = 'round';
+
+// ═══════════════════════════════════════════
+//  DECK
+// ═══════════════════════════════════════════
+const SUITS    = ['♠','♥','♦','♣'];
+const RANKS    = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const RED_SUITS = new Set(['♥','♦']);
+
+// Baccarat card value: 10/J/Q/K = 0, A = 1, others = face value
+function cardValue(rank) {
+  if (['10','J','Q','K'].includes(rank)) return 0;
+  if (rank === 'A') return 1;
+  return parseInt(rank, 10);
+}
+
+// Hand total = last digit of sum (e.g. 15 → 5, 20 → 0)
+function handTotal(cards) {
+  return cards.reduce((s, c) => s + cardValue(c.rank), 0) % 10;
+}
+
+// 8-deck shoe (official Baccarat standard)
+function buildShoe() {
+  const shoe = [];
+  for (let d = 0; d < 8; d++)
+    for (const s of SUITS)
+      for (const r of RANKS)
+        shoe.push({ rank: r, suit: s });
+  for (let i = shoe.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shoe[i], shoe[j]] = [shoe[j], shoe[i]];
+  }
+  return shoe;
+}
+
+let shoe = buildShoe();
+let shoeIndex = 0;
+
+function drawCard() {
+  if (shoeIndex >= shoe.length - 16) { shoe = buildShoe(); shoeIndex = 0; }
+  return shoe[shoeIndex++];
+}
+
+// ═══════════════════════════════════════════
+//  OFFICIAL BACCARAT THIRD-CARD RULES
+//  Source: Las Vegas Baccarat rules card
+//
+//  DEALING ORDER: P1 → B1 → P2 → B2 (alternating)
+//
+//  NATURAL (Rule 1):
+//    If Player OR Banker has 8 or 9 on first 2 cards → no further cards
+//
+//  PLAYER THIRD CARD (Rule 2):
+//    0–5 → Player draws
+//    6–7 → Player stands
+//    8–9 → Natural (handled above)
+//
+//  BANKER THIRD CARD (Rule 3 — see chart):
+//    When Player STOOD (6 or 7):
+//      Banker 0–5 → draws | Banker 6–7 → stands
+//
+//    When Player DREW a third card:
+//      Banker total | Draws if Player's 3rd card value is:
+//        0–2        | Always draws
+//        3          | 1,2,3,4,5,6,7,9,0  (NOT 8)
+//        4          | 2,3,4,5,6,7
+//        5          | 4,5,6,7
+//        6          | 6,7
+//        7          | Stands
+// ═══════════════════════════════════════════
+function playRound() {
+  // Deal alternately: P1, B1, P2, B2
+  const player = [];
+  const banker = [];
+  player.push(drawCard()); // P1
+  banker.push(drawCard()); // B1
+  player.push(drawCard()); // P2
+  banker.push(drawCard()); // B2
+
+  const pt = handTotal(player);
+  const bt = handTotal(banker);
+
+  // RULE 1 – Natural: 8 or 9 → stand, game over
+  if (pt >= 8 || bt >= 8) return { player, banker };
+
+  // RULE 2 – Player third card
+  let playerDrew = false;
+  if (pt <= 5) {          // 0-5: draw
+    player.push(drawCard());
+    playerDrew = true;
+  }
+  // pt 6 or 7: player stands (no card)
+
+  // RULE 3 – Banker third card
+  const bt2 = handTotal(banker);
+  let bankerDraw = false;
+
+  if (!playerDrew) {
+    // Player stood → banker draws on 0–5, stands on 6–7
+    bankerDraw = (bt2 <= 5);
+  } else {
+    // Player drew → use official chart keyed on player's 3rd card value
+    const p3v = cardValue(player[2].rank);
+    if      (bt2 <= 2) bankerDraw = true;                         // 0-2: always draw
+    else if (bt2 === 3) bankerDraw = (p3v !== 8);                 // 3: draw unless p3=8
+    else if (bt2 === 4) bankerDraw = [2,3,4,5,6,7].includes(p3v);// 4: draw on 2-7
+    else if (bt2 === 5) bankerDraw = [4,5,6,7].includes(p3v);    // 5: draw on 4-7
+    else if (bt2 === 6) bankerDraw = [6,7].includes(p3v);        // 6: draw on 6-7
+    // bt2 === 7: stands (bankerDraw stays false)
+  }
+
+  if (bankerDraw) banker.push(drawCard());
+
+  return { player, banker };
+}
+
+// ═══════════════════════════════════════════
+//  SIDE BETS
+// ═══════════════════════════════════════════
+const SB_IDS = ['tie','playerPair','bankerPair','lucky6'];
+
+function sbElId(id) {
+  return 'sb' + id.charAt(0).toUpperCase() + id.slice(1);
+}
+
+function toggleSideBet(id) {
+  const bet = parseInt(document.getElementById('betAmount').value, 10) || 0;
+  if (bet <= 0) { showBanner('⚠ Set a wager amount first, then select a side bet.'); return; }
+  state.sideBets[id] ? delete state.sideBets[id] : (state.sideBets[id] = bet);
+  renderSideBets();
+}
+
+function renderSideBets() {
+  SB_IDS.forEach(id => {
+    const box   = document.getElementById(sbElId(id));
+    const wagerEl = document.getElementById(sbElId(id) + 'Wager');
+    const amt = state.sideBets[id];
+    box.classList.toggle('selected', !!amt);
+    wagerEl.textContent = amt ? '$' + amt : '—';
+  });
+}
+
+function clearAllSideBets() { state.sideBets = {}; renderSideBets(); }
+
+// Returns net P&L for all side bets combined
+function resolveSideBets(player, banker, winner) {
+  let net = 0;
+  const pPair = player[0].rank === player[1].rank;
+  const bPair = banker[0].rank === banker[1].rank;
+  const bt    = handTotal(banker);
+
+  // Tie bet – pays 9:1 (net win = stake × 9)
+  if (state.sideBets.tie) {
+    const w = state.sideBets.tie;
+    net += (winner === 'tie') ? w * 9 : -w;
+  }
+  // Player Pair – pays 12:1
+  if (state.sideBets.playerPair) {
+    const w = state.sideBets.playerPair;
+    net += pPair ? w * 12 : -w;
+  }
+  // Banker Pair – pays 12:1
+  if (state.sideBets.bankerPair) {
+    const w = state.sideBets.bankerPair;
+    net += bPair ? w * 12 : -w;
+  }
+  // Lucky 6: 13:1 for 2-card Banker 6; 21:1 for 3-card Banker 6
+  if (state.sideBets.lucky6) {
+    const w = state.sideBets.lucky6;
+    if (winner === 'banker' && bt === 6) {
+      net += w * (banker.length === 2 ? 13 : 21);
+    } else {
+      net -= w;
+    }
+  }
+  return net;
+}
+
+// ═══════════════════════════════════════════
+//  CARD RENDERING
+// ═══════════════════════════════════════════
+function createCardFaceDown() {
+  const div = document.createElement('div');
+  div.className = 'card';
+  div.innerHTML = `<div class="card-inner">
+    <div class="card-back"><span class="card-back-logo">🂠</span></div>
+    <div class="card-face black"></div>
+  </div>`;
+  return div;
+}
+
+function flipCardEl(el, card) {
+  const isRed = RED_SUITS.has(card.suit);
+  const face  = el.querySelector('.card-face');
+  face.className = `card-face ${isRed ? 'red' : 'black'}`;
+  face.innerHTML = `
+    <div class="card-rank-tl"><span>${card.rank}</span><span class="card-suit-small">${card.suit}</span></div>
+    <span class="card-suit-center">${card.suit}</span>
+    <div class="card-rank-br"><span>${card.rank}</span><span class="card-suit-small">${card.suit}</span></div>`;
+  el.classList.add('flipped');
+}
+
+function showScore(elId, cards, delay) {
+  setTimeout(() => {
+    const total = handTotal(cards);
+    const el    = document.getElementById(elId);
+    const nat   = cards.length === 2 && (total === 8 || total === 9);
+    el.innerHTML = total + (nat ? '<span class="natural-label">Natural</span>' : '');
+    el.className = 'hand-score' + (nat ? ' natural' : '');
+  }, delay);
+}
+
+// ═══════════════════════════════════════════
+//  UI HELPERS
+// ═══════════════════════════════════════════
+function updateStats() {
+  document.getElementById('statBalance').textContent = '$' + state.balance.toLocaleString();
+  const pl   = state.profitLoss;
+  const plEl = document.getElementById('statPL');
+  plEl.textContent  = (pl >= 0 ? '+' : '') + '$' + pl.toLocaleString();
+  plEl.className    = 'stat-value ' + (pl > 0 ? 'positive' : pl < 0 ? 'negative' : '');
+  document.getElementById('statWL').textContent     = state.wins + ' / ' + state.losses;
+  document.getElementById('statRounds').textContent = state.rounds;
+}
+
+let bankrollChart = null;
+function initChart() {
+  const ctx = document.getElementById('bankrollChart').getContext('2d');
+  bankrollChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ['Start'],
+      datasets: [{ label:'Bankroll', data:[STARTING_BALANCE], borderColor:'#c9a84c', backgroundColor:'rgba(201,168,76,0.08)', borderWidth:2, pointRadius:0, tension:0.3, fill:true }]
+    },
+    options: {
+      animation: { duration: 220 },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { display: false },
+        y: { ticks: { color:'#c9a84c', callback: v => '$'+v }, grid: { color:'rgba(201,168,76,0.08)' } }
+      }
+    }
+  });
+}
+
+function updateChart() {
+  if (!bankrollChart) return;
+  bankrollChart.data.labels.push(state.rounds);
+  bankrollChart.data.datasets[0].data.push(state.balance);
+  if (bankrollChart.data.labels.length > 200) { bankrollChart.data.labels.shift(); bankrollChart.data.datasets[0].data.shift(); }
+  bankrollChart.update('none');
+}
+
+function addHistoryEntry(e) {
+  const list = document.getElementById('historyList');
+  const li   = document.createElement('li');
+  li.className = 'history-item ' + e.outcome;
+  const sign   = e.delta >= 0 ? '+' : '';
+  li.innerHTML = `<span>#${state.rounds} · ${e.side} · P:${e.pScore} B:${e.bScore}${e.natural?' 🌟':''}</span><span style="color:${e.delta>=0?'#4caf82':'#e05555'}">${sign}$${e.delta}</span>`;
+  list.prepend(li);
+  while (list.children.length > 50) list.removeChild(list.lastChild);
+}
+
+function showOverlay(text, type) {
+  const o = document.getElementById('winnerOverlay');
+  const b = document.getElementById('winnerBadge');
+  b.textContent = text; b.className = 'winner-badge ' + type;
+  o.classList.add('show');
+  setTimeout(() => o.classList.remove('show'), 1600);
+}
+function showBanner(text) { document.getElementById('resultBanner').textContent = text; }
+
+// ═══════════════════════════════════════════
+//  BET CONTROLS
+// ═══════════════════════════════════════════
+function selectBet(side) {
+  state.side = side;
+  document.getElementById('btnPlayer').classList.toggle('selected', side === 'player');
+  document.getElementById('btnBanker').classList.toggle('selected', side === 'banker');
+}
+
+function addChip(n) {
+  const inp = document.getElementById('betAmount');
+  inp.value = Math.min((parseInt(inp.value,10)||0) + n, state.balance);
+  updateWagerDisplay();
+}
+function setBetMax()  { document.getElementById('betAmount').value = state.balance; updateWagerDisplay(); }
+function clearWager() { document.getElementById('betAmount').value = 0; clearAllSideBets(); updateWagerDisplay(); }
+function doubleBet()  { const i=document.getElementById('betAmount'); const v=parseInt(i.value,10)||0; i.value=v?Math.min(v*2,state.balance):0; updateWagerDisplay(); }
+function halfBet()    { const i=document.getElementById('betAmount'); const v=parseInt(i.value,10)||0; i.value=v<=1?0:Math.floor(v/2); updateWagerDisplay(); }
+
+function updateWagerDisplay() {
+  const el  = document.getElementById('wagerDisplay');
+  const val = parseInt(document.getElementById('betAmount').value,10)||0;
+  el.innerHTML = val > 0
+    ? `Current Wager: <span>$${val.toLocaleString()}</span>`
+    : `<span style="color:var(--gold-dark);font-size:0.76rem;letter-spacing:0.12em">Tap chips or type to place wager</span>`;
+}
+
+function setMode(mode) {
+  gameMode = mode;
+  document.getElementById('modeBtnRound').classList.toggle('active', mode==='round');
+  document.getElementById('modeBtnSim').classList.toggle('active', mode==='sim');
+  document.getElementById('autoplayPanel').style.display = mode==='sim' ? 'block' : 'none';
+  const d = document.getElementById('btnDeal');
+  if (mode === 'round') { d.classList.add('round-mode'); d.textContent = 'Deal Round'; }
+  else                  { d.classList.remove('round-mode'); d.textContent = 'Deal'; }
+}
+
+// ═══════════════════════════════════════════
+//  CORE DEAL
+// ═══════════════════════════════════════════
+function deal(silent = false) {
+  if (state.isDealing) return;
+
+  const betInput = parseInt(document.getElementById('betAmount').value,10);
+  const hasSideBets = Object.keys(state.sideBets).length > 0;
+
+  // Validation
+  if (!state.side && !hasSideBets) { if (!silent) showBanner('⚠ Select Player or Banker (or place a side bet).'); return; }
+  if (state.side && (isNaN(betInput) || betInput < 1)) { if (!silent) showBanner('⚠ Enter a valid bet amount.'); return; }
+  if (state.side && betInput > state.balance)           { if (!silent) showBanner('⚠ Insufficient balance.'); return; }
+
+  state.isDealing = true;
+  state.bet = state.side ? betInput : 0;
+
+  if (!silent) {
+    document.getElementById('playerCards').innerHTML = '';
+    document.getElementById('bankerCards').innerHTML = '';
+    document.getElementById('playerScore').textContent = '';
+    document.getElementById('bankerScore').textContent = '';
+    showBanner('Dealing…');
+  }
+
+  // ── Play the round per official rules ──
+  const { player, banker } = playRound();
+  const pScore   = handTotal(player);
+  const bScore   = handTotal(banker);
+  const isNatural = (pScore >= 8 || bScore >= 8);
+
+  let winner;
+  if      (pScore > bScore) winner = 'player';
+  else if (bScore > pScore) winner = 'banker';
+  else                      winner = 'tie';
+
+  // Main bet P&L
+  let mainDelta = 0;
+  if (state.side) {
+    if (winner === 'tie') {
+      mainDelta = 0; // tie is a push on main bet
+    } else if (winner === state.side) {
+      mainDelta = state.side === 'banker' ? Math.floor(state.bet * 0.95) : state.bet;
+    } else {
+      mainDelta = -state.bet;
+    }
+  }
+
+  // Side bet P&L
+  const sideDelta  = resolveSideBets(player, banker, winner);
+  const totalDelta = mainDelta + sideDelta;
+
+  // Update state
+  state.balance    += totalDelta;
+  state.profitLoss += totalDelta;
+  state.rounds++;
+  if (state.side) {
+    if      (mainDelta > 0) state.wins++;
+    else if (mainDelta < 0) state.losses++;
+    else                    state.ties++;
+  }
+
+  if (!silent) {
+    // Animate dealing in official order: P1→B1→P2→B2→P3?→B3?
+    const FLIP_MS  = 320;
+    const BASE_MS  = 180;
+    const pContainer = document.getElementById('playerCards');
+    const bContainer = document.getElementById('bankerCards');
+
+    // Pre-place all face-down cards
+    const pEls = player.map(() => { const e = createCardFaceDown(); pContainer.appendChild(e); return e; });
+    const bEls = banker.map(() => { const e = createCardFaceDown(); bContainer.appendChild(e); return e; });
+
+    // Build interleaved sequence per official dealing order
+    const seq = [
+      { els: pEls, cards: player, idx: 0 },
+      { els: bEls, cards: banker, idx: 0 },
+      { els: pEls, cards: player, idx: 1 },
+      { els: bEls, cards: banker, idx: 1 },
+    ];
+    if (player.length === 3) seq.push({ els: pEls, cards: player, idx: 2 });
+    if (banker.length === 3) seq.push({ els: bEls, cards: banker, idx: 2 });
+
+    seq.forEach((item, i) => {
+      setTimeout(() => flipCardEl(item.els[item.idx], item.cards[item.idx]), BASE_MS + i * FLIP_MS);
+    });
+
+    const allFlipped = BASE_MS + seq.length * FLIP_MS + 280;
+    showScore('playerScore', player, allFlipped);
+    showScore('bankerScore', banker, allFlipped);
+
+    setTimeout(() => {
+      // Build result text
+      let resultText, overlayType, overlayText;
+
+      if (winner === 'tie') {
+        resultText  = `🤝 TIE — Both scored ${pScore}. Main bet returned.${sideDelta !== 0 ? ` Side bets: ${sideDelta>=0?'+':''}$${sideDelta}` : ''}`;
+        overlayType = 'tie-badge'; overlayText = 'TIE';
+      } else if (state.side && winner === state.side) {
+        resultText  = `🏆 ${winner.toUpperCase()} WINS! You won +$${totalDelta} · Balance: $${state.balance.toLocaleString()}`;
+        overlayType = 'win-badge'; overlayText = `+$${totalDelta}`;
+      } else if (state.side) {
+        resultText  = `${winner.toUpperCase()} WINS — ${totalDelta>=0?'+':''}$${totalDelta} · Balance: $${state.balance.toLocaleString()}`;
+        overlayType = 'lose-badge'; overlayText = `${totalDelta>=0?'+':''}$${totalDelta}`;
+      } else {
+        // Side bets only
+        resultText  = `${winner.toUpperCase()} WINS · Side bets: ${sideDelta>=0?'+':''}$${sideDelta} · Balance: $${state.balance.toLocaleString()}`;
+        overlayType = sideDelta > 0 ? 'win-badge' : sideDelta < 0 ? 'lose-badge' : 'tie-badge';
+        overlayText = `${sideDelta>=0?'+':''}$${sideDelta}`;
+      }
+
+      showBanner(resultText);
+      showOverlay(overlayText, overlayType);
+      addHistoryEntry({ side: state.side||'side', pScore, bScore, delta: totalDelta, outcome: totalDelta>0?'win':totalDelta<0?'loss':'tie', natural: isNatural });
+      updateStats(); updateChart();
+      state.isDealing = false;
+
+      if (gameMode === 'round') clearWager();
+      if (state.balance <= 0) { showBanner('💀 Out of funds! Click Reset to play again.'); document.getElementById('btnDeal').disabled = true; }
+    }, allFlipped + 350);
+
+  } else {
+    // Silent auto-play path
+    addHistoryEntry({ side: state.side||'side', pScore, bScore, delta: totalDelta, outcome: totalDelta>0?'win':totalDelta<0?'loss':'tie', natural: isNatural });
+    updateStats(); updateChart();
+    state.isDealing = false;
+  }
+}
+
+// ═══════════════════════════════════════════
+//  CLEAR / RESET
+// ═══════════════════════════════════════════
+function clearCards() {
+  document.getElementById('playerCards').innerHTML = '';
+  document.getElementById('bankerCards').innerHTML = '';
+  document.getElementById('playerScore').textContent = '';
+  document.getElementById('bankerScore').textContent = '';
+  showBanner('Place your wager and deal the cards.');
+}
+
+function resetBalance() {
+  stopAutoPlay();
+  Object.assign(state, { balance: STARTING_BALANCE, profitLoss: 0, wins: 0, losses: 0, ties: 0, rounds: 0, bankrollHistory: [STARTING_BALANCE], gameHistory: [], isDealing: false, sideBets: {} });
+  document.getElementById('historyList').innerHTML = '';
+  document.getElementById('btnDeal').disabled = false;
+  clearCards(); clearWager(); renderSideBets(); updateStats();
+  bankrollChart.data.labels = ['Start'];
+  bankrollChart.data.datasets[0].data = [STARTING_BALANCE];
+  bankrollChart.update();
+}
+
+// ═══════════════════════════════════════════
+//  AUTO PLAY
+// ═══════════════════════════════════════════
+function startAutoPlay() {
+  const strategy  = document.getElementById('strategySelect').value;
+  const autoSide  = document.getElementById('autoSideSelect').value;
+  const totalRuns = Math.min(parseInt(document.getElementById('autoRounds').value,10)||100, 1000);
+
+  if (state.balance <= 0) { showBanner('⚠ No balance.'); return; }
+  selectBet(autoSide);
+  state.autoRunning = true;
+  document.getElementById('btnAutoPlay').disabled = true;
+  document.getElementById('btnStopAuto').disabled = false;
+  document.getElementById('progressWrap').style.display = 'block';
+
+  let run = 0;
+  const baseBet = parseInt(document.getElementById('betAmount').value,10)||10;
+  let curBet = baseBet;
+
+  function tick() {
+    if (!state.autoRunning || run >= totalRuns || state.balance <= 0) { finishAutoPlay(); return; }
+    const bet = Math.max(1, Math.min(curBet, state.balance));
+    document.getElementById('betAmount').value = bet;
+    const balBefore = state.balance;
+    deal(true);
+    if (strategy === 'martingale') curBet = state.balance > balBefore ? baseBet : Math.min(curBet * 2, state.balance);
+    run++;
+    document.getElementById('progressFill').style.width = ((run/totalRuns)*100)+'%';
+    state.autoTimer = setTimeout(tick, 30);
+  }
+  tick();
+}
+
+function stopAutoPlay() { state.autoRunning = false; if (state.autoTimer) clearTimeout(state.autoTimer); finishAutoPlay(); }
+
+function finishAutoPlay() {
+  state.autoRunning = false;
+  document.getElementById('btnAutoPlay').disabled = false;
+  document.getElementById('btnStopAuto').disabled = true;
+  setTimeout(() => { document.getElementById('progressWrap').style.display='none'; document.getElementById('progressFill').style.width='0%'; }, 500);
+  showBanner(`Simulation complete · Balance: $${state.balance.toLocaleString()} · P&L: ${state.profitLoss>=0?'+':''}$${state.profitLoss}`);
+}
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  initChart(); updateStats();
+  selectBet('player'); setMode('round'); updateWagerDisplay();
+  document.getElementById('betAmount').addEventListener('input', updateWagerDisplay);
+});
+</script>
+</body>
+</html>
