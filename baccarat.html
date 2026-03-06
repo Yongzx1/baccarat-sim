@@ -239,6 +239,50 @@
   ::-webkit-scrollbar { width:3px; }
   ::-webkit-scrollbar-track { background:transparent; }
   ::-webkit-scrollbar-thumb { background:var(--gold-dark); border-radius:2px; }
+
+  /* ADD FUNDS MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.72);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s;
+    padding: 16px;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal-box {
+    background: linear-gradient(160deg, #0e3520, #091e10);
+    border: 1px solid var(--gold-dark); border-radius: 14px;
+    padding: 28px 24px; width: 100%; max-width: 380px;
+    position: relative;
+    animation: modalIn 0.28s cubic-bezier(0.34,1.46,0.64,1);
+  }
+  @keyframes modalIn { from{transform:scale(0.88);opacity:0} to{transform:scale(1);opacity:1} }
+  .modal-box::after { content:''; position:absolute; top:0;left:0;right:0; height:1px; background:linear-gradient(90deg,transparent,var(--gold),transparent); border-radius:14px 14px 0 0; }
+  .modal-title { font-family:'Playfair Display',serif; font-size:1.2rem; letter-spacing:0.15em; text-transform:uppercase; color:var(--gold); text-align:center; margin-bottom:20px; }
+  .modal-current { text-align:center; font-size:0.82rem; letter-spacing:0.12em; color:var(--gold-dark); text-transform:uppercase; margin-bottom:16px; }
+  .modal-current span { color:var(--gold-light); font-family:'Playfair Display',serif; font-size:1.1rem; font-weight:700; }
+  .modal-presets { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px; }
+  .preset-btn {
+    background: rgba(201,168,76,0.08); border: 1px solid var(--gold-dark);
+    border-radius: 7px; padding: 10px 4px; cursor: pointer;
+    font-family:'Playfair Display',serif; font-size:0.82rem;
+    color:var(--gold); text-align:center; transition:all 0.15s;
+    letter-spacing:0.05em;
+  }
+  .preset-btn:hover { background:rgba(201,168,76,0.18); border-color:var(--gold); }
+  .preset-btn:active { transform:scale(0.96); }
+  .modal-custom-row { display:flex; gap:8px; align-items:center; margin-bottom:18px; }
+  .modal-custom-row .peso-sign { color:var(--gold); font-family:'Playfair Display',serif; font-size:1rem; flex-shrink:0; }
+  #modalAmount {
+    flex:1; background:rgba(0,0,0,0.45); border:1px solid var(--gold-dark); border-radius:6px;
+    color:var(--ivory); font-family:'Playfair Display',serif; font-size:1rem;
+    padding:9px 12px; outline:none; transition:border-color 0.2s;
+  }
+  #modalAmount:focus { border-color:var(--gold); }
+  .modal-actions { display:flex; gap:8px; }
+  .modal-actions .btn { flex:1; }
+  .modal-note { text-align:center; font-size:0.7rem; color:var(--gold-dark); letter-spacing:0.1em; margin-top:12px; }
 </style>
 </head>
 <body>
@@ -250,8 +294,8 @@
   </header>
 
   <div class="stats-bar">
-    <div class="stat-card"><span class="stat-label">Balance</span><span class="stat-value" id="statBalance">$1,000</span></div>
-    <div class="stat-card"><span class="stat-label">P / L</span><span class="stat-value" id="statPL">$0</span></div>
+    <div class="stat-card"><span class="stat-label">Balance</span><span class="stat-value" id="statBalance">₱1,000</span></div>
+    <div class="stat-card"><span class="stat-label">P / L</span><span class="stat-value" id="statPL">₱0</span></div>
     <div class="stat-card"><span class="stat-label">W / L</span><span class="stat-value" id="statWL">0 / 0</span></div>
     <div class="stat-card"><span class="stat-label">Rounds</span><span class="stat-value" id="statRounds">0</span></div>
   </div>
@@ -307,15 +351,15 @@
 
     <div class="bet-controls">
       <div class="bet-input-wrap">
-        <span class="dollar">$</span>
+        <span class="dollar">₱</span>
         <input type="number" id="betAmount" value="0" min="0" max="100000" placeholder="0">
       </div>
       <div class="chip-buttons">
-        <button class="chip-btn chip-5"   onclick="addChip(5)">$5</button>
-        <button class="chip-btn chip-10"  onclick="addChip(10)">$10</button>
-        <button class="chip-btn chip-25"  onclick="addChip(25)">$25</button>
-        <button class="chip-btn chip-50"  onclick="addChip(50)">$50</button>
-        <button class="chip-btn chip-100" onclick="addChip(100)">$100</button>
+        <button class="chip-btn chip-5"   onclick="addChip(50)">₱50</button>
+        <button class="chip-btn chip-10"  onclick="addChip(100)">₱100</button>
+        <button class="chip-btn chip-25"  onclick="addChip(500)">₱500</button>
+        <button class="chip-btn chip-50"  onclick="addChip(1000)">₱1K</button>
+        <button class="chip-btn chip-100" onclick="addChip(5000)">₱5K</button>
         <button class="chip-btn chip-max" onclick="setBetMax()">MAX</button>
         <button class="chip-btn chip-clear" onclick="clearWager()" title="Clear wager">✕</button>
       </div>
@@ -340,7 +384,8 @@
       <button class="btn btn-secondary" onclick="doubleBet()">Double</button>
       <button class="btn btn-secondary" onclick="halfBet()">Half</button>
       <button class="btn btn-secondary" onclick="clearCards()">Clear Table</button>
-      <button class="btn btn-danger"    onclick="resetBalance()">Reset ($1000)</button>
+      <button class="btn btn-secondary" onclick="openFundsModal()" style="border-color:rgba(201,168,76,0.4);color:var(--gold)">+ Add Funds</button>
+      <button class="btn btn-danger"    onclick="resetBalance()">Reset</button>
     </div>
   </div>
 
@@ -370,22 +415,57 @@
 
 </div>
 
+<!-- ADD FUNDS MODAL -->
+<div class="modal-overlay" id="fundsModal" onclick="handleModalOverlayClick(event)">
+  <div class="modal-box">
+    <div class="modal-title">💰 Add Funds</div>
+    <div class="modal-current">Current Balance: <span id="modalCurrentBalance">₱1,000</span></div>
+    <div class="modal-presets">
+      <button class="preset-btn" onclick="setModalAmount(500)">₱500</button>
+      <button class="preset-btn" onclick="setModalAmount(1000)">₱1,000</button>
+      <button class="preset-btn" onclick="setModalAmount(2000)">₱2,000</button>
+      <button class="preset-btn" onclick="setModalAmount(5000)">₱5,000</button>
+      <button class="preset-btn" onclick="setModalAmount(10000)">₱10,000</button>
+      <button class="preset-btn" onclick="setModalAmount(50000)">₱50,000</button>
+    </div>
+    <div class="modal-custom-row">
+      <span class="peso-sign">₱</span>
+      <input type="number" id="modalAmount" placeholder="Custom amount" min="1">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeFundsModal()">Cancel</button>
+      <button class="btn btn-deal" onclick="confirmAddFunds()">Add Funds</button>
+    </div>
+    <p class="modal-note">Funds are added to your current balance · Session only</p>
+  </div>
+</div>
+
 <div class="winner-overlay" id="winnerOverlay">
   <div class="winner-badge" id="winnerBadge"></div>
 </div>
 
 <script>
 // ═══════════════════════════════════════════
+//  CURRENCY HELPER  (Philippine Peso ₱)
+// ═══════════════════════════════════════════
+const CURRENCY = '₱';
+function fmt(n, showSign = false) {
+  const sign = showSign && n > 0 ? '+' : '';
+  return sign + CURRENCY + Math.abs(n).toLocaleString();
+}
+
+// ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const STARTING_BALANCE = 1000;
+let startingBalance = 1000;   // mutable — player can set this via Add Funds / Reset
+
 let state = {
-  balance: STARTING_BALANCE,
+  balance: startingBalance,
   bet: 0, side: null,
   sideBets: {},
   wins: 0, losses: 0, ties: 0,
   rounds: 0, profitLoss: 0,
-  bankrollHistory: [STARTING_BALANCE],
+  bankrollHistory: [startingBalance],
   gameHistory: [],
   isDealing: false,
   autoRunning: false, autoTimer: null,
@@ -606,10 +686,10 @@ function showScore(elId, cards, delay) {
 //  UI HELPERS
 // ═══════════════════════════════════════════
 function updateStats() {
-  document.getElementById('statBalance').textContent = '$' + state.balance.toLocaleString();
+  document.getElementById('statBalance').textContent = fmt(state.balance);
   const pl   = state.profitLoss;
   const plEl = document.getElementById('statPL');
-  plEl.textContent  = (pl >= 0 ? '+' : '') + '$' + pl.toLocaleString();
+  plEl.textContent  = fmt(pl, true);
   plEl.className    = 'stat-value ' + (pl > 0 ? 'positive' : pl < 0 ? 'negative' : '');
   document.getElementById('statWL').textContent     = state.wins + ' / ' + state.losses;
   document.getElementById('statRounds').textContent = state.rounds;
@@ -622,14 +702,14 @@ function initChart() {
     type: 'line',
     data: {
       labels: ['Start'],
-      datasets: [{ label:'Bankroll', data:[STARTING_BALANCE], borderColor:'#c9a84c', backgroundColor:'rgba(201,168,76,0.08)', borderWidth:2, pointRadius:0, tension:0.3, fill:true }]
+      datasets: [{ label:'Bankroll', data:[startingBalance], borderColor:'#c9a84c', backgroundColor:'rgba(201,168,76,0.08)', borderWidth:2, pointRadius:0, tension:0.3, fill:true }]
     },
     options: {
       animation: { duration: 220 },
       plugins: { legend: { display: false } },
       scales: {
         x: { display: false },
-        y: { ticks: { color:'#c9a84c', callback: v => '$'+v }, grid: { color:'rgba(201,168,76,0.08)' } }
+        y: { ticks: { color:'#c9a84c', callback: v => '₱'+v.toLocaleString() }, grid: { color:'rgba(201,168,76,0.08)' } }
       }
     }
   });
@@ -647,8 +727,7 @@ function addHistoryEntry(e) {
   const list = document.getElementById('historyList');
   const li   = document.createElement('li');
   li.className = 'history-item ' + e.outcome;
-  const sign   = e.delta >= 0 ? '+' : '';
-  li.innerHTML = `<span>#${state.rounds} · ${e.side} · P:${e.pScore} B:${e.bScore}${e.natural?' 🌟':''}</span><span style="color:${e.delta>=0?'#4caf82':'#e05555'}">${sign}$${e.delta}</span>`;
+  li.innerHTML = `<span>#${state.rounds} · ${e.side} · P:${e.pScore} B:${e.bScore}${e.natural?' 🌟':''}</span><span style="color:${e.delta>=0?'#4caf82':'#e05555'}">${fmt(e.delta,true)}</span>`;
   list.prepend(li);
   while (list.children.length > 50) list.removeChild(list.lastChild);
 }
@@ -685,7 +764,7 @@ function updateWagerDisplay() {
   const el  = document.getElementById('wagerDisplay');
   const val = parseInt(document.getElementById('betAmount').value,10)||0;
   el.innerHTML = val > 0
-    ? `Current Wager: <span>$${val.toLocaleString()}</span>`
+    ? `Current Wager: <span>${fmt(val)}</span>`
     : `<span style="color:var(--gold-dark);font-size:0.76rem;letter-spacing:0.12em">Tap chips or type to place wager</span>`;
 }
 
@@ -795,19 +874,19 @@ function deal(silent = false) {
       let resultText, overlayType, overlayText;
 
       if (winner === 'tie') {
-        resultText  = `🤝 TIE — Both scored ${pScore}. Main bet returned.${sideDelta !== 0 ? ` Side bets: ${sideDelta>=0?'+':''}$${sideDelta}` : ''}`;
+        resultText  = `🤝 TIE — Both scored ${pScore}. Main bet returned.${sideDelta !== 0 ? ` Side bets: ${fmt(sideDelta,true)}` : ''}`;
         overlayType = 'tie-badge'; overlayText = 'TIE';
       } else if (state.side && winner === state.side) {
-        resultText  = `🏆 ${winner.toUpperCase()} WINS! You won +$${totalDelta} · Balance: $${state.balance.toLocaleString()}`;
-        overlayType = 'win-badge'; overlayText = `+$${totalDelta}`;
+        resultText  = `🏆 ${winner.toUpperCase()} WINS! You won ${fmt(totalDelta,true)} · Balance: ${fmt(state.balance)}`;
+        overlayType = 'win-badge'; overlayText = fmt(totalDelta,true);
       } else if (state.side) {
-        resultText  = `${winner.toUpperCase()} WINS — ${totalDelta>=0?'+':''}$${totalDelta} · Balance: $${state.balance.toLocaleString()}`;
-        overlayType = 'lose-badge'; overlayText = `${totalDelta>=0?'+':''}$${totalDelta}`;
+        resultText  = `${winner.toUpperCase()} WINS — ${fmt(totalDelta,true)} · Balance: ${fmt(state.balance)}`;
+        overlayType = 'lose-badge'; overlayText = fmt(totalDelta,true);
       } else {
         // Side bets only
-        resultText  = `${winner.toUpperCase()} WINS · Side bets: ${sideDelta>=0?'+':''}$${sideDelta} · Balance: $${state.balance.toLocaleString()}`;
+        resultText  = `${winner.toUpperCase()} WINS · Side bets: ${fmt(sideDelta,true)} · Balance: ${fmt(state.balance)}`;
         overlayType = sideDelta > 0 ? 'win-badge' : sideDelta < 0 ? 'lose-badge' : 'tie-badge';
-        overlayText = `${sideDelta>=0?'+':''}$${sideDelta}`;
+        overlayText = fmt(sideDelta,true);
       }
 
       showBanner(resultText);
@@ -817,7 +896,7 @@ function deal(silent = false) {
       state.isDealing = false;
 
       if (gameMode === 'round') clearWager();
-      if (state.balance <= 0) { showBanner('💀 Out of funds! Click Reset to play again.'); document.getElementById('btnDeal').disabled = true; }
+      if (state.balance <= 0) { showBanner('💀 Out of funds! Click "+ Add Funds" or "Reset" to continue.'); document.getElementById('btnDeal').disabled = true; }
     }, allFlipped + 350);
 
   } else {
@@ -841,12 +920,12 @@ function clearCards() {
 
 function resetBalance() {
   stopAutoPlay();
-  Object.assign(state, { balance: STARTING_BALANCE, profitLoss: 0, wins: 0, losses: 0, ties: 0, rounds: 0, bankrollHistory: [STARTING_BALANCE], gameHistory: [], isDealing: false, sideBets: {} });
+  Object.assign(state, { balance: startingBalance, profitLoss: 0, wins: 0, losses: 0, ties: 0, rounds: 0, bankrollHistory: [startingBalance], gameHistory: [], isDealing: false, sideBets: {} });
   document.getElementById('historyList').innerHTML = '';
   document.getElementById('btnDeal').disabled = false;
   clearCards(); clearWager(); renderSideBets(); updateStats();
   bankrollChart.data.labels = ['Start'];
-  bankrollChart.data.datasets[0].data = [STARTING_BALANCE];
+  bankrollChart.data.datasets[0].data = [startingBalance];
   bankrollChart.update();
 }
 
@@ -890,7 +969,48 @@ function finishAutoPlay() {
   document.getElementById('btnAutoPlay').disabled = false;
   document.getElementById('btnStopAuto').disabled = true;
   setTimeout(() => { document.getElementById('progressWrap').style.display='none'; document.getElementById('progressFill').style.width='0%'; }, 500);
-  showBanner(`Simulation complete · Balance: $${state.balance.toLocaleString()} · P&L: ${state.profitLoss>=0?'+':''}$${state.profitLoss}`);
+  showBanner(`Simulation complete · Balance: ${fmt(state.balance)} · P&L: ${fmt(state.profitLoss,true)}`);
+}
+
+// ═══════════════════════════════════════════
+//  ADD FUNDS MODAL
+// ═══════════════════════════════════════════
+function openFundsModal() {
+  document.getElementById('modalCurrentBalance').textContent = fmt(state.balance);
+  document.getElementById('modalAmount').value = '';
+  document.getElementById('fundsModal').classList.add('open');
+  setTimeout(() => document.getElementById('modalAmount').focus(), 100);
+}
+
+function closeFundsModal() {
+  document.getElementById('fundsModal').classList.remove('open');
+}
+
+function handleModalOverlayClick(e) {
+  // Close only if clicking the dark backdrop, not the box itself
+  if (e.target === document.getElementById('fundsModal')) closeFundsModal();
+}
+
+function setModalAmount(n) {
+  document.getElementById('modalAmount').value = n;
+  document.getElementById('modalAmount').focus();
+}
+
+function confirmAddFunds() {
+  const val = parseInt(document.getElementById('modalAmount').value, 10);
+  if (isNaN(val) || val < 1) {
+    document.getElementById('modalAmount').style.borderColor = '#e05555';
+    setTimeout(() => document.getElementById('modalAmount').style.borderColor = '', 1200);
+    return;
+  }
+  state.balance    += val;
+  state.profitLoss += val;         // treat top-up as neutral — adjust if preferred
+  startingBalance   = state.balance; // new baseline for next Reset
+  closeFundsModal();
+  updateStats();
+  updateChart();
+  showBanner(`✅ ${fmt(val)} added · New balance: ${fmt(state.balance)}`);
+  document.getElementById('btnDeal').disabled = false;
 }
 
 // ═══════════════════════════════════════════
@@ -900,6 +1020,13 @@ window.addEventListener('DOMContentLoaded', () => {
   initChart(); updateStats();
   selectBet('player'); setMode('round'); updateWagerDisplay();
   document.getElementById('betAmount').addEventListener('input', updateWagerDisplay);
+  // Modal keyboard support
+  document.getElementById('modalAmount').addEventListener('keydown', e => {
+    if (e.key === 'Enter') confirmAddFunds();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeFundsModal();
+  });
 });
 </script>
 </body>
